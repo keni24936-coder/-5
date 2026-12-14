@@ -2227,7 +2227,11 @@ export default function App() {
         }
         case 'toggle_tracking': {
           const nextMode: TrackingMode =
-            telemetry.trackingMode === 'AUTOLOCK'
+            connectionMode === 'android_ftconnect'
+              ? telemetry.trackingMode === 'MANUAL'
+                ? 'AUTOLOCK'
+                : 'MANUAL'
+              : telemetry.trackingMode === 'AUTOLOCK'
               ? 'FINELOCK'
               : telemetry.trackingMode === 'FINELOCK'
               ? 'MANUAL'
@@ -3029,6 +3033,7 @@ export default function App() {
             twoFaceToleranceSec={settings.twoFaceToleranceSec}
             tiltToleranceSec={tiltToleranceSec}
             showElectronicLevel={!isFtConnect}
+            isFtConnect={isFtConnect}
             onOpenElectronicLevel={() => {
               playUiBeep(settings.sound);
               setShowLevelModal(true);

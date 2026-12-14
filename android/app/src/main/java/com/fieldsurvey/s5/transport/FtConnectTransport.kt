@@ -991,6 +991,9 @@ class FtConnectTransport(
         if (appType == cachedTargetType) cachedWireTargetType else appTypeToWire(appType)
 
     private suspend fun setLockModeRaw(lockMode: Int): Boolean {
+        // Autolock にする前に、この接続でまだ設定を確定していなければ先に確定する
+        // （ロックする前なので再サーチは起きない）
+        if (lockMode != 0) ensureSettingsCommittedLocked()
         val lockRes = runCatching {
             requestRawIpc(MSG_SET_LOCK_MODE, MSG_SET_LOCK_MODE_RESPONSE, Bundle().apply {
                 putInt("target_lock_mode", appLockToWire(lockMode))
@@ -1054,6 +1057,9 @@ class FtConnectTransport(
      */
     private suspend fun ensureSettingsCommittedLocked() {
         if (settingsCommitted || !isConnected) return
+        // すでに Autolock（追尾中の可能性あり）なら 10210 を送らない。
+        // 10210 はターゲットを再設定するため、ロック中に送ると機器がプリズムを再サーチしてしまう。
+        if (autolockConfirmed || cachedTargetLockMode != 0) return
         pauseMonitoringLocked()
         if (!settingsLoadedFromService) {
             runCatching { requestRawIpc(MSG_GET_SETTING_PARAM, MSG_GET_SETTING_PARAM_RESPONSE, null, 3000) }
@@ -1126,7 +1132,7 @@ class FtConnectTransport(
                     if (remaining <= 0L) {
                         break
                     }
-                    val waitSlice = if (lastPartial != null) minOf(remaining, 3500L) else remaining
+                    val waitSlice = if (lastPartial != null) minOf(remaining, 8000L) else remaining
                     val msg = withTimeoutOrNull(waitSlice) { ch.receive() } ?: break
                     if (observeEpoch.get() != myObserveEpoch || msg.data.getBoolean("aborted", false)) {
                         return@withTimeoutOrNull msg
@@ -1440,6 +1446,7 @@ class FtConnectTransport(
             val stateCh = Channel<IpcResponse>(Channel.UNLIMITED)
             searchStateChannel = stateCh
             var needStop = false
+            var searchDispatched = false
             try {
                 // 1) 接続ごとに設定を確定（未確定だと FTConnect が NRE / manual lock で拒否する）
                 // 2) サーチはプリズムターゲット＋Autolock(wire=2) が前提
@@ -1482,6 +1489,7 @@ class FtConnectTransport(
                     putFloat("search_param_v", vDeg)
                 }
                 val deadline = System.currentTimeMillis() + SEARCH_TOTAL_TIMEOUT_MS
+                searchDispatched = true
                 val res = try {
                     runSearchAttempt(stateCh, mySearchEpoch, deadline, bundle, "floatDeg=${hDeg}x${vDeg}")
                 } catch (e: TimeoutCancellationException) {
@@ -1507,9 +1515,10 @@ class FtConnectTransport(
                 chCloseSafe(stateCh)
                 monitoringLockWaiter = null
                 withContext(NonCancellable) {
-                    if (needStop) {
-                        // 公式クライアント同様、中断/タイムアウト時は機器側のサーチを必ず止める
-                        withTimeoutOrNull(1800) { sendSearchStopAndFix() }
+                    if (needStop || searchDispatched) {
+                        // 公式クライアント同様、サーチ終了/中断/タイムアウト時は 10350→10255 で作業モードを確定する
+                        pauseMonitoringLocked()
+                        withTimeoutOrNull(3200) { sendSearchStopAndFix() }
                     }
                     withTimeoutOrNull(1200) {
                         resumeMonitoringLocked()

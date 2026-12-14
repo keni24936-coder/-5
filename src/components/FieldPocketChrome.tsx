@@ -734,6 +734,7 @@ export const FieldPocketHardwareBar: React.FC<FieldPocketHardwareBarProps> = ({
   const smoothedCompassVecRef = useRef<{e: number; n: number} | null>(null);
 
   const isConnected = connectionState === 'connected';
+  const isFtConnect = connectionMode === 'android_ftconnect';
   const isRealConnected = isConnected && connectionMode !== 'simulator';
   const isAutoLock = telemetry.trackingMode !== 'MANUAL';
   const isLocked = telemetry.prismLocked && isAutoLock;
@@ -885,6 +886,8 @@ export const FieldPocketHardwareBar: React.FC<FieldPocketHardwareBarProps> = ({
   const edmShortName =
     telemetry.edmMode === 'DR'
       ? 'ノンプリ'
+      : isFtConnect
+      ? 'プリズム'
       : telemetry.edmMode === 'TRK'
       ? '連続追尾'
       : telemetry.edmMode === 'FSTD'
@@ -1298,14 +1301,14 @@ export const FieldPocketHardwareBar: React.FC<FieldPocketHardwareBarProps> = ({
               className={`absolute -right-2 -bottom-0.5 px-1 rounded text-[8.5px] font-mono font-black leading-tight border border-white ${
                 telemetry.edmMode === 'DR'
                   ? 'bg-red-600 text-white'
-                  : telemetry.edmMode === 'TRK'
+                  : !isFtConnect && telemetry.edmMode === 'TRK'
                   ? 'bg-sky-600 text-white'
-                  : telemetry.edmMode === 'FSTD'
+                  : !isFtConnect && telemetry.edmMode === 'FSTD'
                   ? 'bg-amber-500 text-slate-950'
                   : 'bg-emerald-600 text-white'
               }`}
             >
-              {telemetry.edmMode}
+              {isFtConnect && telemetry.edmMode !== 'DR' ? 'STD' : telemetry.edmMode}
             </span>
           </div>
           <span className="text-[11px] font-extrabold text-slate-950 leading-none whitespace-nowrap">
@@ -2014,14 +2017,14 @@ export const FieldPocketHardwareBar: React.FC<FieldPocketHardwareBarProps> = ({
                       className={`px-1 rounded ${
                         telemetry.edmMode === 'DR'
                           ? 'bg-red-600 text-white'
-                          : telemetry.edmMode === 'TRK'
+                          : !isFtConnect && telemetry.edmMode === 'TRK'
                           ? 'bg-sky-600 text-white'
-                          : telemetry.edmMode === 'FSTD'
+                          : !isFtConnect && telemetry.edmMode === 'FSTD'
                           ? 'bg-amber-500 text-slate-950'
                           : 'bg-emerald-600 text-white'
                       }`}
                     >
-                      {telemetry.edmMode}
+                      {isFtConnect && telemetry.edmMode !== 'DR' ? 'STD' : telemetry.edmMode}
                     </span>
                   </div>
                 </div>
@@ -2989,19 +2992,28 @@ export const FieldPocketHardwareBar: React.FC<FieldPocketHardwareBarProps> = ({
                         測距モード (EDM) 切替
                       </span>
                       <span className="text-[11px] font-mono font-extrabold text-[#92400E]">
-                        現在: {telemetry.edmMode === 'DR' ? 'ノンプリ (DR)' : telemetry.edmMode}
+                        現在: {telemetry.edmMode === 'DR' ? 'ノンプリ (DR)' : isFtConnect ? 'プリズム (STD)' : telemetry.edmMode}
                       </span>
                     </div>
-                    <div className="p-2.5 grid grid-cols-4 gap-1.5 text-xs">
+                    <div className={`p-2.5 grid gap-1.5 text-xs ${isFtConnect ? 'grid-cols-2' : 'grid-cols-4'}`}>
                       {(
-                        [
-                          {id: 'STD', label: '精密', sub: 'STD'},
-                          {id: 'FSTD', label: '高速', sub: 'FSTD'},
-                          {id: 'TRK', label: '連続追尾', sub: 'TRK'},
-                          {id: 'DR', label: 'ノンプリ', sub: 'DR'},
-                        ] as Array<{id: EdmMode; label: string; sub: string}>
+                        isFtConnect
+                          ? ([
+                              {id: 'STD', label: 'プリズム', sub: 'STD'},
+                              {id: 'DR', label: 'ノンプリ', sub: 'DR'},
+                            ] as Array<{id: EdmMode; label: string; sub: string}>)
+                          : ([
+                              {id: 'STD', label: '精密', sub: 'STD'},
+                              {id: 'FSTD', label: '高速', sub: 'FSTD'},
+                              {id: 'TRK', label: '連続追尾', sub: 'TRK'},
+                              {id: 'DR', label: 'ノンプリ', sub: 'DR'},
+                            ] as Array<{id: EdmMode; label: string; sub: string}>)
                       ).map((item) => {
-                        const active = telemetry.edmMode === item.id;
+                        const active = isFtConnect
+                          ? item.id === 'DR'
+                            ? telemetry.edmMode === 'DR'
+                            : telemetry.edmMode !== 'DR'
+                          : telemetry.edmMode === item.id;
                         return (
                           <button
                             key={item.id}
@@ -3069,21 +3081,30 @@ export const FieldPocketHardwareBar: React.FC<FieldPocketHardwareBarProps> = ({
             <div className="p-4 space-y-3 text-xs overflow-y-auto">
               <div>
                 <div className="text-slate-900 font-extrabold mb-1.5">測距モード (EDM)</div>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {(['STD', 'FSTD', 'TRK', 'DR'] as EdmMode[]).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => onSetEdmMode(m)}
-                      className={`min-h-[40px] rounded-lg font-bold border ${
-                        telemetry.edmMode === m
-                          ? 'bg-[#FACC15] border-[#CA8A04] text-slate-950'
-                          : 'bg-slate-100 border-slate-300 text-slate-700'
-                      }`}
-                    >
-                      {m === 'DR' ? 'ノンプリ' : m}
-                    </button>
-                  ))}
+                <div className={`grid gap-1.5 ${isFtConnect ? 'grid-cols-2' : 'grid-cols-4'}`}>
+                  {(isFtConnect ? (['STD', 'DR'] as EdmMode[]) : (['STD', 'FSTD', 'TRK', 'DR'] as EdmMode[])).map((m) => {
+                    const isActive = isFtConnect
+                      ? m === 'DR'
+                        ? telemetry.edmMode === 'DR'
+                        : telemetry.edmMode !== 'DR'
+                      : telemetry.edmMode === m;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => onSetEdmMode(m)}
+                        className={`min-h-[40px] rounded-lg font-bold border ${
+                          isActive
+                            ? m === 'DR'
+                              ? 'bg-red-600 border-red-700 text-white'
+                              : 'bg-[#FACC15] border-[#CA8A04] text-slate-950'
+                            : 'bg-slate-100 border-slate-300 text-slate-700'
+                        }`}
+                      >
+                        {m === 'DR' ? 'ノンプリ' : isFtConnect ? 'プリズム' : m}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -3446,19 +3467,28 @@ export const FieldPocketHardwareBar: React.FC<FieldPocketHardwareBarProps> = ({
                 測距モード (EDM) 切替
               </span>
               <span className="text-[11px] font-mono font-extrabold text-[#92400E]">
-                現在: {telemetry.edmMode === 'DR' ? 'ノンプリ (DR)' : telemetry.edmMode}
+                現在: {telemetry.edmMode === 'DR' ? 'ノンプリ (DR)' : isFtConnect ? 'プリズム (STD)' : telemetry.edmMode}
               </span>
             </div>
-            <div className="p-2.5 grid grid-cols-4 gap-1.5 text-xs">
+            <div className={`p-2.5 grid gap-1.5 text-xs ${isFtConnect ? 'grid-cols-2' : 'grid-cols-4'}`}>
               {(
-                [
-                  {id: 'STD', label: '精密', sub: 'STD'},
-                  {id: 'FSTD', label: '高速', sub: 'FSTD'},
-                  {id: 'TRK', label: '連続追尾', sub: 'TRK'},
-                  {id: 'DR', label: 'ノンプリ', sub: 'DR'},
-                ] as Array<{id: EdmMode; label: string; sub: string}>
+                isFtConnect
+                  ? ([
+                      {id: 'STD', label: 'プリズム', sub: 'STD'},
+                      {id: 'DR', label: 'ノンプリ', sub: 'DR'},
+                    ] as Array<{id: EdmMode; label: string; sub: string}>)
+                  : ([
+                      {id: 'STD', label: '精密', sub: 'STD'},
+                      {id: 'FSTD', label: '高速', sub: 'FSTD'},
+                      {id: 'TRK', label: '連続追尾', sub: 'TRK'},
+                      {id: 'DR', label: 'ノンプリ', sub: 'DR'},
+                    ] as Array<{id: EdmMode; label: string; sub: string}>)
               ).map((item) => {
-                const active = telemetry.edmMode === item.id;
+                const active = isFtConnect
+                  ? item.id === 'DR'
+                    ? telemetry.edmMode === 'DR'
+                    : telemetry.edmMode !== 'DR'
+                  : telemetry.edmMode === item.id;
                 return (
                   <button
                     key={item.id}

@@ -2977,26 +2977,45 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <div>
                   <label className="block text-[11px] text-slate-500 mb-1">追尾モード</label>
                   <select
-                    value={telemetry.trackingMode}
+                    value={
+                      connectionMode === 'android_ftconnect' && telemetry.trackingMode === 'FINELOCK'
+                        ? 'AUTOLOCK'
+                        : telemetry.trackingMode
+                    }
                     onChange={(e) => onSetTrackingMode(e.target.value as TrackingMode)}
                     className="w-full h-11 px-2.5 rounded-lg border border-slate-300 font-bold text-sm sm:text-xs"
                   >
                     <option value="AUTOLOCK">Autolock</option>
-                    <option value="FINELOCK">FineLock</option>
+                    {connectionMode !== 'android_ftconnect' && (
+                      <option value="FINELOCK">FineLock</option>
+                    )}
                     <option value="MANUAL">手動視準</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-[11px] text-slate-500 mb-1">測距モード</label>
                   <select
-                    value={telemetry.edmMode}
+                    value={
+                      connectionMode === 'android_ftconnect' && telemetry.edmMode !== 'DR'
+                        ? 'STD'
+                        : telemetry.edmMode
+                    }
                     onChange={(e) => onSetEdmMode(e.target.value as EdmMode)}
                     className="w-full h-11 px-2.5 rounded-lg border border-slate-300 font-bold text-sm sm:text-xs"
                   >
-                    <option value="STD">精密 STD</option>
-                    <option value="FSTD">高速 FSTD</option>
-                    <option value="TRK">連続 TRK</option>
-                    <option value="DR">ノンプリ DR</option>
+                    {connectionMode === 'android_ftconnect' ? (
+                      <>
+                        <option value="STD">プリズム (STD)</option>
+                        <option value="DR">ノンプリ (DR)</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="STD">精密 STD</option>
+                        <option value="FSTD">高速 FSTD</option>
+                        <option value="TRK">連続 TRK</option>
+                        <option value="DR">ノンプリ DR</option>
+                      </>
+                    )}
                   </select>
                 </div>
               </div>

@@ -105,7 +105,8 @@ export const HomeTileMenu: React.FC<HomeTileMenuProps> = ({
   const cardSurfaceClass =
     'bg-white hover:bg-[#FEFCE8] border-slate-300 hover:border-[#EAB308]';
 
-  const unifiedIconClass = 'w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 lg:w-14 lg:h-14 shrink-0';
+  const unifiedIconClass =
+    'w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 [@media(orientation:landscape)_and_(max-height:740px)]:w-9 [@media(orientation:landscape)_and_(max-height:740px)]:h-9 shrink-0';
 
   const menuTiles: Array<{
     id: AppTab;
@@ -201,13 +202,13 @@ export const HomeTileMenu: React.FC<HomeTileMenuProps> = ({
             type="button"
             onClick={() => (onStationClick ? onStationClick() : onSelectTab('setup'))}
             title="タップして現在の器械点・後視点を確認"
-            className="flex flex-col justify-center min-w-0 flex-1 text-left hover:opacity-85 active:opacity-75 leading-tight py-0.5"
+            className="flex flex-col justify-center gap-0.5 min-w-0 flex-1 text-left hover:opacity-85 active:opacity-75 py-0.5"
           >
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="px-1 py-0.5 rounded bg-amber-100 border border-amber-300 text-[10px] font-extrabold text-slate-900 shrink-0 leading-none">
                 器械点
               </span>
-              <span className="text-[15px] sm:text-[17px] font-mono font-black tracking-tight text-slate-950 truncate leading-tight">
+              <span className="text-[15px] sm:text-[17px] font-mono font-black tracking-tight text-slate-950 truncate leading-snug">
                 {station.stationName || '未設定'}
               </span>
               {!station.isOriented && (
@@ -216,11 +217,11 @@ export const HomeTileMenu: React.FC<HomeTileMenuProps> = ({
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
+            <div className="flex items-center gap-1.5 min-w-0">
               <span className="px-1 py-0.5 rounded bg-slate-100 border border-slate-300 text-[10px] font-extrabold text-slate-700 shrink-0 leading-none">
                 後視点
               </span>
-              <span className="text-[15px] sm:text-[17px] font-mono font-black tracking-tight text-slate-900 truncate leading-tight">
+              <span className="text-[15px] sm:text-[17px] font-mono font-black tracking-tight text-slate-900 truncate leading-snug">
                 {station.method === 'resection'
                   ? station.backsightName || '後方交会'
                   : station.backsightName || '未設定'}
@@ -332,8 +333,8 @@ export const HomeTileMenu: React.FC<HomeTileMenuProps> = ({
         )}
 
         {/* Main Precision 12-Item Grid (3x4 phone / 4x3 tablet) */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-2.5 py-1.5 md:px-6 md:py-4 flex flex-col items-center justify-center">
-        <div className="w-full max-w-md md:max-w-5xl space-y-2 md:space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto px-2.5 py-2 md:px-6 md:py-3 [@media(orientation:landscape)_and_(max-height:740px)]:py-2 flex flex-col items-center">
+        <div className="w-full max-w-md md:max-w-5xl my-auto space-y-2 md:space-y-2.5">
           {/* 1-Click TS Bluetooth Connection Strip */}
           {onConnectTs && (
             <button
@@ -386,16 +387,16 @@ export const HomeTileMenu: React.FC<HomeTileMenuProps> = ({
                 key={t.id}
                 type="button"
                 onClick={() => onSelectTab(t.id)}
-                className={`group min-h-[86px] sm:min-h-[96px] md:min-h-[118px] lg:min-h-[132px] rounded-2xl ${cardSurfaceClass} border px-1.5 py-2 md:px-3 md:py-3 flex flex-col items-center justify-center gap-1.5 md:gap-2 transition-colors duration-150 shadow-[0_2px_6px_rgba(15,23,42,0.06)]`}
+                className={`group min-h-[86px] sm:min-h-[94px] md:min-h-[106px] lg:min-h-[116px] [@media(orientation:landscape)_and_(max-height:740px)]:min-h-[88px] rounded-2xl ${cardSurfaceClass} border px-1.5 py-2 md:px-3 md:py-2.5 [@media(orientation:landscape)_and_(max-height:740px)]:py-1.5 flex flex-col items-center justify-center gap-1.5 md:gap-2 [@media(orientation:landscape)_and_(max-height:740px)]:gap-1 transition-colors duration-150 shadow-[0_2px_6px_rgba(15,23,42,0.06)]`}
               >
-                <div className="flex items-center justify-center">
+                <div className="flex items-center justify-center shrink-0">
                   {t.glyph}
                 </div>
-                <div className="text-center leading-tight w-full px-0.5">
-                  <div className="text-[12px] sm:text-[13px] md:text-[15px] font-extrabold text-slate-950 tracking-tight leading-tight truncate">
+                <div className="text-center w-full min-w-0 px-0.5 flex flex-col items-center gap-0.5">
+                  <div className="text-[12px] sm:text-[13px] md:text-[14.5px] font-extrabold text-slate-950 tracking-tight leading-snug w-full truncate">
                     {t.label}
                   </div>
-                  <div className="text-[9.5px] sm:text-[10px] md:text-[11.5px] font-mono font-bold tabular-nums text-slate-600 mt-0.5 leading-none truncate">
+                  <div className="text-[9.5px] sm:text-[10px] md:text-[11px] font-mono font-bold tabular-nums text-slate-600 leading-snug w-full truncate">
                     {t.sub}
                   </div>
                 </div>

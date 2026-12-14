@@ -114,6 +114,7 @@ interface MeasureTopoPanelProps {
   twoFaceToleranceSec?: number;
   tiltToleranceSec?: number;
   showElectronicLevel?: boolean;
+  isFtConnect?: boolean;
   onOpenElectronicLevel?: () => void;
   obsResultAutoClose1s: boolean;
   onChangeObsResultAutoClose1s: (val: boolean) => void;
@@ -220,6 +221,7 @@ export const MeasureTopoPanel: React.FC<MeasureTopoPanelProps> = ({
   twoFaceToleranceSec = 20,
   tiltToleranceSec = 30,
   showElectronicLevel = true,
+  isFtConnect = false,
   onOpenElectronicLevel,
   obsResultAutoClose1s,
   onChangeObsResultAutoClose1s,
@@ -1738,28 +1740,40 @@ export const MeasureTopoPanel: React.FC<MeasureTopoPanelProps> = ({
                   測距モード
                 </span>
                 {(
-                  [
-                    {id: 'STD', label: '精密'},
-                    {id: 'FSTD', label: '高速'},
-                    {id: 'TRK', label: '追尾'},
-                    {id: 'DR', label: 'ノンプリ'},
-                  ] as Array<{id: EdmMode; label: string}>
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSetEdmMode(item.id)}
-                    className={`min-h-[34px] px-2 rounded-lg border text-[11px] font-extrabold whitespace-nowrap transition-colors ${
-                      telemetry.edmMode === item.id
-                        ? item.id === 'DR'
-                          ? 'bg-red-600 border-red-700 text-white'
-                          : 'bg-[#FACC15] border-[#CA8A04] text-slate-950'
-                        : 'bg-white border-amber-200 text-slate-700 hover:bg-amber-50'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                  isFtConnect
+                    ? ([
+                        {id: 'STD', label: 'プリズム'},
+                        {id: 'DR', label: 'ノンプリ'},
+                      ] as Array<{id: EdmMode; label: string}>)
+                    : ([
+                        {id: 'STD', label: '精密'},
+                        {id: 'FSTD', label: '高速'},
+                        {id: 'TRK', label: '追尾'},
+                        {id: 'DR', label: 'ノンプリ'},
+                      ] as Array<{id: EdmMode; label: string}>)
+                ).map((item) => {
+                  const isActive = isFtConnect
+                    ? item.id === 'DR'
+                      ? telemetry.edmMode === 'DR'
+                      : telemetry.edmMode !== 'DR'
+                    : telemetry.edmMode === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onSetEdmMode(item.id)}
+                      className={`min-h-[34px] px-2.5 rounded-lg border text-[11px] font-extrabold whitespace-nowrap transition-colors ${
+                        isActive
+                          ? item.id === 'DR'
+                            ? 'bg-red-600 border-red-700 text-white'
+                            : 'bg-[#FACC15] border-[#CA8A04] text-slate-950'
+                          : 'bg-white border-amber-200 text-slate-700 hover:bg-amber-50'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
               </div>
               <button
                 type="button"

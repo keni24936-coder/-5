@@ -4807,46 +4807,16 @@ export class TrimbleS5Driver {
       };
 
       try {
-        // Match PocketField behavior: in Autolock prism mode, ensure prism is locked before firing EDM
-        if (shouldAutolockPrism && !this.telemetry.prismLocked) {
-          ranSearchThisMeasure = true;
-          this.telemetry.isSearching = true;
-          this.emitTelemetry();
-          this.log('TX', 'FTConnect 自動追尾未ロックのため測距前にプリズムサーチ実行 (±15°)');
-          const searchOutcome = await this.runFtConnectSearchRpc(
-            15.0,
-            15.0,
-            () => myToken === this.measureAbortedToken
-          );
-          this.telemetry.isSearching = false;
-          if (myToken === this.measureAbortedToken) {
-            this.telemetry.lastMeasureError = '観測を中止しました';
-            this.telemetry.lastWarning = undefined;
-            return this.getTelemetry();
-          }
-          if (!searchOutcome.ok) {
-            if (searchOutcome.error && TrimbleS5Driver.isTiltErrorMessage(searchOutcome.error)) {
-              this.telemetry.lastWarning = searchOutcome.error;
-              this.telemetry.lastMeasureError = searchOutcome.error;
-              this.telemetry.tiltOutOfRange = true;
-              this.lastFtTiltErrorAt = Date.now();
-              this.ftCleanMonitoringCount = 0;
-              this.log('SYS', `FTConnect チルトエラーにより測距中断: ${searchOutcome.error}`);
-              return this.getTelemetry();
-            }
-            this.log(
-              'SYS',
-              `FTConnect サーチ結果未確定 (${searchOutcome.error || 'unconfirmed'}) -> OBSERVE_VHSD(10500)を直接実行して測距試行`
-            );
-          } else {
-            this.log('RX', 'FTConnect プリズム捕捉完了 (LOCKED) -> 測距実行');
-          }
-        }
-
+        const wasLockedAtStart = this.telemetry.prismLocked;
         let shot = await runFtObserveOnce();
 
-        // If prism was thought locked (or lock was lost right as EDM fired), re-search once and retry observe
-        if (!shot.ok && !shot.aborted && !shot.isTilt && shouldAutolockPrism && !ranSearchThisMeasure) {
+        const lockLostInShot =
+          !wasLockedAtStart ||
+          !this.telemetry.prismLocked ||
+          /lock|prism|target|lost|no\s*target|捕捉|プリズム|ロック|未検出/i.test(shot.errMsg);
+
+        // Only search & retry observe when not already confirmed locked (or EDM reported target/lock loss)
+        if (!shot.ok && !shot.aborted && !shot.isTilt && shouldAutolockPrism && !ranSearchThisMeasure && lockLostInShot) {
           ranSearchThisMeasure = true;
           this.log(
             'SYS',
